@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GhostShell | ritadj</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0A0E17;
+            --surface: #111827;
+            --primary: #00F0FF;
+            --secondary: #7B61FF;
+            --danger: #FF2E63;
+            --text-primary: #E2E8F0;
+            --text-secondary: #94A3B8;
+            --border: rgba(0, 240, 255, 0.1);
+            --glow: rgba(0, 240, 255, 0.3);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: var(--bg);
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+        #particles {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .container {
+            display: flex;
+            height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+        .sidebar {
+            width: 260px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 0;
+            transition: transform 0.3s ease;
+        }
+        .sidebar-header {
+            padding: 0 24px 24px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+        .sidebar-header h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: 2px;
+            text-shadow: 0 0 20px var(--glow);
+        }
+        .sidebar-header p {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+            font-size: 0.85rem;
+        }
+        .nav-item:hover {
+            background: rgba(0, 240, 255, 0.05);
+            border-left-color: var(--primary);
+            color: var(--primary);
+        }
+        .nav-item.active {
+            background: rgba(0, 240, 255, 0.08);
+            border-left-color: var(--primary);
+            color: var(--primary);
+        }
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 24px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+        }
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .window-dots { display: flex; gap: 8px; }
+        .dot {
+            width: 12px; height: 12px;
+            border-radius: 50%;
+        }
+        .dot.red { background: #FF5F56; }
+        .dot.yellow { background: #FFBD2E; }
+        .dot.green { background: #27C93F; }
+        .toolbar-title {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        .gui-toggle {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .gui-toggle:hover {
+            background: var(--primary);
+            color: var(--bg);
+            box-shadow: 0 0 15px var(--glow);
+        }
+        .terminal {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            font-size: 0.85rem;
+            line-height: 1.8;
+        }
+        .terminal::-webkit-scrollbar { width: 6px; }
+        .terminal::-webkit-scrollbar-track { background: transparent; }
+        .terminal::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        .terminal-line {
+            margin-bottom: 4px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .prompt { color: var(--primary); font-weight: 600; }
+        .command-input {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .command-input input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            flex: 1;
+            caret-color: var(--primary);
+        }
+        .cursor {
+            display: inline-block;
+            width: 10px; height: 18px;
+            background: var(--primary);
+            animation: blink 1s step-end infinite;
+            vertical-align: middle;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+        .welcome-screen { margin-bottom: 20px; }
+        .welcome-screen .line1 { color: var(--primary); font-size: 1rem; margin-bottom: 4px; }
+        .welcome-screen .line2 { color: var(--text-secondary); font-size: 0.8rem; margin-bottom: 12px; }
+        .welcome-screen .cmd-list { color: var(--primary); font-size: 0.8rem; margin-top: 8px; }
+        .output-card {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin: 16px 0;
+            transition: all 0.3s ease;
+        }
+        .output-card:hover {
+            border-color: rgba(0, 240, 255, 0.3);
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.08);
+        }
+        .about-card {
+            display: flex;
+            gap: 24px;
+            align-items: flex-start;
+        }
+        .avatar {
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            color: var(--bg);
+            flex-shrink: 0;
+            box-shadow: 0 0 30px var(--glow);
+        }
+        .about-info h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+        .about-info .role {
+            color: var(--secondary);
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+        }
+        .about-info p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            line-height: 1.7;
+        }
+        .about-links {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .about-links a {
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 0.8rem;
+            padding: 6px 14px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+        .about-links a:hover {
+            background: var(--primary);
+            color: var(--bg);
+            box-shadow: 0 0 15px var(--glow);
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin: 16px 0;
+        }
+        .stat-box {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        .stat-box:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.1);
+            transform: translateY(-2px);
+        }
+        .stat-number {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+        .timeline {
+            position: relative;
+            padding-left: 24px;
+            margin: 16px 0;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 6px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(180deg, var(--primary), var(--secondary));
+        }
+        .timeline-item {
+            position: relative;
+            margin-bottom: 20px;
+            padding-left: 20px;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -22px;
+            top: 4px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--primary);
+            box-shadow: 0 0 10px var(--glow);
+        }
+        .timeline-date {
+            font-size: 0.75rem;
+            color: var(--secondary);
+            margin-bottom: 4px;
+        }
+        .timeline-title {
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        .timeline-desc {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .project-card {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+        .project-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--primary);
+            box-shadow: 0 8px 32px rgba(0, 240, 255, 0.15);
+        }
+        .project-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .file-icon { font-size: 1.4rem; }
+        .project-card h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1rem;
+            color: var(--text-primary);
+        }
+        .project-card p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+        .project-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .tag {
+            font-size: 0.7rem;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+        .tag.py { background: rgba(55, 118, 171, 0.15); color: #3776AB; }
+        .tag.js { background: rgba(247, 223, 30, 0.15); color: #F7DF1E; }
+        .tag.node { background: rgba(83, 158, 67, 0.15); color: #539E43; }
+        .tag.security { background: rgba(255, 46, 99, 0.15); color: var(--danger); }
+        .tag.crypto { background: rgba(123, 97, 255, 0.15); color: var(--secondary); }
+        .tag.react { background: rgba(97, 218, 251, 0.15); color: #61DAFB; }
+        .project-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .project-actions a {
+            flex: 1;
+            text-align: center;
+            padding: 6px 0;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            text-decoration: none;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .project-actions a:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.1);
+        }
+        .filter-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            padding: 6px 16px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .filter-btn:hover, .filter-btn.active {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: rgba(0, 240, 255, 0.05);
+        }
+        .skill-item { margin-bottom: 16px; }
+        .skill-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+        }
+        .skill-name { color: var(--text-primary); }
+        .skill-percent { color: var(--primary); }
+        .skill-bar {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .skill-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 3px;
+            width: 0;
+            transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .cert-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .cert-card {
+            background: rgba(17, 24, 39, 0.7);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+        .cert-card:hover {
+            border-color: var(--secondary);
+            box-shadow: 0 0 15px rgba(123, 97, 255, 0.1);
+        }
+        .cert-icon { font-size: 1.5rem; margin-bottom: 6px; }
+        .cert-name { font-size: 0.8rem; color: var(--text-primary); }
+        .cert-org { font-size: 0.7rem; color: var(--text-secondary); margin-top: 2px; }
+        .cert-status {
+            font-size: 0.65rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-top: 6px;
+            display: inline-block;
+        }
+        .cert-status.done { background: rgba(39, 201, 63, 0.15); color: #27C93F; }
+        .cert-status.progress { background: rgba(0, 240, 255, 0.15); color: var(--primary); }
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .contact-card {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+        .contact-card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 25px rgba(0, 240, 255, 0.1);
+            transform: translateY(-2px);
+        }
+        .contact-icon { font-size: 2rem; margin-bottom: 12px; }
+        .contact-card h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1rem;
+            margin-bottom: 4px;
+        }
+        .contact-card p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        .terminal-form {
+            background: rgba(17, 24, 39, 0.7);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 16px;
+        }
+        .terminal-form .form-line {
+            margin-bottom: 12px;
+            font-size: 0.85rem;
+        }
+        .terminal-form input, .terminal-form textarea {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            width: 100%;
+            padding: 4px 0;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+        .terminal-form input:focus, .terminal-form textarea:focus {
+            border-bottom-color: var(--primary);
+        }
+        .terminal-form textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+        .terminal-form .send-btn {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 8px 24px;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 8px;
+        }
+        .terminal-form .send-btn:hover {
+            background: var(--primary);
+            color: var(--bg);
+            box-shadow: 0 0 15px var(--glow);
+        }
+        .matrix-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        .matrix-canvas.active { opacity: 1; }
+        .ascii-art {
+            font-size: 0.6rem;
+            line-height: 1.2;
+            color: var(--primary);
+            text-shadow: 0 0 10px var(--glow);
+            white-space: pre;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .easter-egg-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .easter-card {
+            background: rgba(17, 24, 39, 0.7);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .easter-card:hover {
+            border-color: var(--danger);
+            box-shadow: 0 0 15px rgba(255, 46, 99, 0.1);
+        }
+        .easter-card .cmd { color: var(--primary); font-size: 0.8rem; }
+        .easter-card .desc { color: var(--text-secondary); font-size: 0.75rem; margin-top: 4px; }
+        .writeup-card {
+            background: rgba(17, 24, 39, 0.7);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+        .writeup-card:hover {
+            border-color: var(--secondary);
+            box-shadow: 0 4px 20px rgba(123, 97, 255, 0.1);
+            transform: translateX(4px);
+        }
+        .writeup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .writeup-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1rem;
+            color: var(--text-primary);
+        }
+        .writeup-date {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+        .writeup-desc {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+        .writeup-tags {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+        }
+        .gui-mode .terminal { display: none; }
+        .gui-content {
+            display: none;
+            flex: 1;
+            padding: 32px;
+            overflow-y: auto;
+        }
+        .gui-mode .gui-content { display: block; }
+        .gui-section { margin-bottom: 48px; }
+        .gui-section h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.8rem;
+            color: var(--primary);
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .gui-section h2::before {
+            content: '';
+            width: 4px;
+            height: 28px;
+            background: linear-gradient(180deg, var(--primary), var(--secondary));
+            border-radius: 2px;
+        }
+        .context-menu {
+            position: fixed;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 0;
+            min-width: 180px;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+        .context-menu-item {
+            padding: 10px 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .context-menu-item:hover {
+            background: rgba(0, 240, 255, 0.08);
+            color: var(--primary);
+        }
+        .context-menu-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 6px 0;
+        }
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 8px;
+        }
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: 0; top: 0;
+                height: 100vh;
+                z-index: 100;
+                transform: translateX(-100%);
+            }
+            .sidebar.open { transform: translateX(0); }
+            .menu-toggle { display: block; }
+            .projects-grid { grid-template-columns: 1fr; }
+            .about-card { flex-direction: column; align-items: center; text-align: center; }
+            .about-links { justify-content: center; }
+            .contact-grid { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .easter-egg-list { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 375px) {
+            .terminal { padding: 16px; font-size: 0.8rem; }
+            .toolbar { padding: 10px 16px; }
+            .gui-content { padding: 20px; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+        .signature {
+            text-align: center;
+            padding: 20px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            border-top: 1px solid var(--border);
+        }
+        .signature span { color: var(--danger); }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="particles"></canvas>
+    <canvas id="matrixCanvas" class="matrix-canvas"></canvas>
+
+    <div class="context-menu" id="contextMenu">
+        <div class="context-menu-item" onclick="inspectElement()">🔍 Inspect Element</div>
+        <div class="context-menu-item" onclick="viewSource()">📄 View Source</div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" onclick="copyIP()">🌐 Copy IP</div>
+        <div class="context-menu-item" onclick="reloadPage()">🔄 Reload</div>
+    </div>
+
+    <div class="container" id="app">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1>👻 GhostShell</h1>
+                <p>ritadj@ghostshell:~$</p>
+            </div>
+            <nav>
+                <div class="nav-item active" data-cmd="whoami" onclick="runCommand('whoami')">
+                    <span class="nav-icon">👤</span>
+                    <span>~/about</span>
+                </div>
+                <div class="nav-item" data-cmd="ls projects/" onclick="runCommand('ls projects/')">
+                    <span class="nav-icon">📁</span>
+                    <span>~/projects</span>
+                </div>
+                <div class="nav-item" data-cmd="cat skills.txt" onclick="runCommand('cat skills.txt')">
+                    <span class="nav-icon">📄</span>
+                    <span>~/skills</span>
+                </div>
+                <div class="nav-item" data-cmd="contact" onclick="runCommand('contact')">
+                    <span class="nav-icon">📧</span>
+                    <span>~/contact</span>
+                </div>
+                <div class="nav-item" data-cmd="terminal" onclick="runCommand('terminal')">
+                    <span class="nav-icon">💻</span>
+                    <span>~/terminal</span>
+                </div>
+                <div class="nav-item" data-cmd="writeups" onclick="runCommand('writeups')">
+                    <span class="nav-icon">📝</span>
+                    <span>~/writeups</span>
+                </div>
+            </nav>
+            <div class="sidebar-footer">
+                <div>OS: GhostShell v1.0</div>
+                <div>User: ritadj</div>
+                <div style="margin-top:8px;color:var(--primary)">made with <span style="color:var(--danger)">❤️</span> by ritadj</div>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+                    <div class="window-dots">
+                        <div class="dot red"></div>
+                        <div class="dot yellow"></div>
+                        <div class="dot green"></div>
+                    </div>
+                    <span class="toolbar-title">ritadj — GhostShell Portfolio</span>
+                </div>
+                <button class="gui-toggle" onclick="toggleGUI()">🖥️ GUI Mode</button>
+            </div>
+
+            <div class="terminal" id="terminal">
+                <div class="welcome-screen">
+                    <div class="line1">👻 GhostShell Terminal v1.0 — Welcome, ritadj</div>
+                    <div class="line2">Type a command to explore. Use <span style="color:var(--primary)">help</span> for guidance.</div>
+                    <div class="cmd-list">whoami | ls projects/ | cat skills.txt | contact | terminal | writeups | clear | gui | help</div>
+                </div>
+                <div id="terminalOutput"></div>
+                <div class="command-input">
+                    <span class="prompt">ritadj@ghostshell:~$</span>
+                    <input type="text" id="cmdInput" autofocus autocomplete="off" spellcheck="false">
+                    <span class="cursor"></span>
+                </div>
+            </div>
+
+            <div class="gui-content" id="guiContent">
+                <!-- About -->
+                <section class="gui-section" id="guiAbout">
+                    <h2>About Me</h2>
+                    <div class="output-card">
+                        <div class="about-card">
+                            <div class="avatar">R</div>
+                            <div class="about-info">
+                                <h2>ritadj</h2>
+                                <div class="role">Cybersecurity Enthusiast & Developer</div>
+                                <p>Passionate about ethical hacking, web development, and building secure systems. Exploring the depths of cybersecurity, the dark web, and advanced penetration testing. Skilled in Python, JavaScript, and network security. Always learning, always hacking (the good way 👻).</p>
+                                <div class="about-links">
+                                    <a href="https://github.com/ritadj-dev/" target="_blank">🐙 GitHub</a>
+                                    <a href="https://www.linkedin.com/in/ritadj-dev?trk=contact-info" target="_blank">💼 LinkedIn</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-box"><div class="stat-number">3</div><div class="stat-label">Projects</div></div>
+                        <div class="stat-box"><div class="stat-number">8</div><div class="stat-label">Skills</div></div>
+                        <div class="stat-box"><div class="stat-number">2+</div><div class="stat-label">Years Experience</div></div>
+                        <div class="stat-box"><div class="stat-number">∞</div><div class="stat-label">Curiosity</div></div>
+                    </div>
+                    <div class="output-card">
+                        <h3 style="font-family:'Space Grotesk',sans-serif;color:var(--primary);margin-bottom:16px;font-size:1.1rem">📍 Journey</h3>
+                        <div class="timeline">
+                            <div class="timeline-item">
+                                <div class="timeline-date">2024 — Present</div>
+                                <div class="timeline-title">Self-Taught Cybersecurity & Development</div>
+                                <div class="timeline-desc">Learning ethical hacking, Python, JavaScript, and building security tools. Active on GitHub.</div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-date">2024</div>
+                                <div class="timeline-title">Discovered the Dark Web</div>
+                                <div class="timeline-desc">Explored Tor networks and understood the importance of privacy and anonymity.</div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-date">2023</div>
+                                <div class="timeline-title">First Line of Code</div>
+                                <div class="timeline-desc">Started with HTML/CSS, then moved to JavaScript and Python. Hooked ever since.</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Projects -->
+                <section class="gui-section" id="guiProjects">
+                    <h2>Projects</h2>
+                    <div class="filter-bar">
+                        <button class="filter-btn active" onclick="filterProjects('all')">All</button>
+                        <button class="filter-btn" onclick="filterProjects('python')">Python</button>
+                        <button class="filter-btn" onclick="filterProjects('js')">JavaScript</button>
+                        <button class="filter-btn" onclick="filterProjects('security')">Security</button>
+                    </div>
+                    <div class="projects-grid" id="projectsGrid">
+                        <a href="https://ritadj-dev.github.io/shadow.hide-/" target="_blank" class="project-card" data-tags="python crypto security">
+                            <div class="project-header"><span class="file-icon">🕵️</span><h3>ShadowHide</h3></div>
+                            <p>Advanced steganography suite. Hide secret messages inside images using LSB algorithm with AES encryption layer.</p>
+                            <div class="project-tags"><span class="tag py">Python</span><span class="tag crypto">Crypto</span><span class="tag security">Security</span></div>
+                            <div class="project-actions">
+                                <span style="flex:1;text-align:center;padding:6px 0;border-radius:6px;font-size:0.75rem;border:1px solid var(--border);color:var(--primary);font-family:'JetBrains Mono',monospace;">🚀 Visit Project →</span>
+                            </div>
+                        </a>
+                        <a href="https://ritadj-dev.github.io/password.audit/" target="_blank" class="project-card" data-tags="js node security">
+                            <div class="project-header"><span class="file-icon">🔐</span><h3>Password Audit</h3></div>
+                            <p>Password strength analyzer with breach checking via Have I Been Pwned API and entropy calculation.</p>
+                            <div class="project-tags"><span class="tag js">JS</span><span class="tag node">Node.js</span><span class="tag security">Security</span></div>
+                            <div class="project-actions">
+                                <span style="flex:1;text-align:center;padding:6px 0;border-radius:6px;font-size:0.75rem;border:1px solid var(--border);color:var(--primary);font-family:'JetBrains Mono',monospace;">🚀 Visit Project →</span>
+                            </div>
+                        </a>
+                        <a href="https://ritadj-dev.github.io/network.monitor/" target="_blank" class="project-card" data-tags="python react security">
+                            <div class="project-header"><span class="file-icon">📡</span><h3>Network Monitor</h3></div>
+                            <p>Real-time network traffic analyzer with packet inspection, protocol detection, and anomaly alerts.</p>
+                            <div class="project-tags"><span class="tag py">Python</span><span class="tag react">React</span><span class="tag security">Security</span></div>
+                            <div class="project-actions">
+                                <span style="flex:1;text-align:center;padding:6px 0;border-radius:6px;font-size:0.75rem;border:1px solid var(--border);color:var(--primary);font-family:'JetBrains Mono',monospace;">🚀 Visit Project →</span>
+                            </div>
+                        </a>
+                    </div>
+                </section>
+
+                <!-- Skills -->
+                <section class="gui-section" id="guiSkills">
+                    <h2>Skills</h2>
+                    <div class="output-card">
+                        <div class="skill-item">
+                            <div class="skill-header"><span class="skill-name">HTML / CSS</span><span class="skill-percent">90%</span></div>
+                            <div class="skill-bar"><div class="skill-fill" data-width="90"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-header"><span class="skill-name">JavaScript</span><span class="skill-percent">75%</span></div>
+                            <div class="skill-bar"><div class="skill-fill" data-width="75"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-header"><span class="skill-name">Cybersecurity & Ethical Hacking</span><span class="skill-percent">80%</span></div>
+                            <div class="skill-bar"><div class="skill-fill" data-width="80"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-header"><span class="skill-name">Python</span><span class="skill-percent">70%</span></div>
+                            <div class="skill-bar"><div class="skill-fill" data-width="70"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-header"><span class="skill-name">Linux / Shell Scripting</span><span class="skill-percent">65%</span></div>
+                            <div class="skill-bar"><div class="skill-fill" data-width="65"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-header"><span class="skill-name">Network Security</span><span class="skill-percent">60%</span></div>
+                            <div class="skill-bar"><div class="skill-fill" data-width="60"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-header"><span class="skill-name">Penetration Testing / CTF</span><span class="skill-percent">70%</span></div>
+                            <div class="skill-bar"><div class="skill-fill" data-width="70"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-header"><span class="skill-name">SQL & Databases</span><span class="skill-percent">55%</span></div>
+                            <div class="skill-bar"><div class="skill-fill" data-width="55"></div></div>
+                        </div>
+                    </div>
+                    <div class="output-card">
+                        <h3 style="font-family:'Space Grotesk',sans-serif;color:var(--primary);margin-bottom:16px;font-size:1.1rem">🏆 Certifications & Learning</h3>
+                        <div class="cert-grid">
+                            <div class="cert-card">
+                                <div class="cert-icon">🐍</div>
+                                <div class="cert-name">Python for Everybody</div>
+                                <div class="cert-org">University of Michigan</div>
+                                <span class="cert-status progress">In Progress</span>
+                            </div>
+                            <div class="cert-card">
+                                <div class="cert-icon">🛡️</div>
+                                <div class="cert-name">Google Cybersecurity</div>
+                                <div class="cert-org">Google / Coursera</div>
+                                <span class="cert-status progress">In Progress</span>
+                            </div>
+                            <div class="cert-card">
+                                <div class="cert-icon">🌐</div>
+                                <div class="cert-name">Responsive Web Design</div>
+                                <div class="cert-org">freeCodeCamp</div>
+                                <span class="cert-status done">Completed</span>
+                            </div>
+                            <div class="cert-card">
+                                <div class="cert-icon">📊</div>
+                                <div class="cert-name">Google Digital Marketing</div>
+                                <div class="cert-org">Google</div>
+                                <span class="cert-status progress">In Progress</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Contact -->
+                <section class="gui-section" id="guiContact">
+                    <h2>Contact</h2>
+                    <div class="contact-grid">
+                        <a href="https://github.com/ritadj-dev/" target="_blank" class="contact-card">
+                            <div class="contact-icon">🐙</div>
+                            <h3>GitHub</h3>
+                            <p>@ritadj-dev</p>
+                        </a>
+                        <a href="https://www.linkedin.com/in/ritadj-dev?trk=contact-info" target="_blank" class="contact-card">
+                            <div class="contact-icon">💼</div>
+                            <h3>LinkedIn</h3>
+                            <p>/in/ritadj-dev</p>
+                        </a>
+                    </div>
+                    <div class="terminal-form">
+                        <div class="form-line"><span class="prompt">$</span> send --to="ritadj" --subject="<input type="text" id="formSubject" placeholder="your subject here">"</div>
+                        <div class="form-line"><span class="prompt">$</span> --from="<input type="text" id="formName" placeholder="your name">"</div>
+                        <div class="form-line"><span class="prompt">$</span> --email="<input type="email" id="formEmail" placeholder="your@email.com">"</div>
+                        <div class="form-line"><span class="prompt">$</span> --message="<textarea id="formMessage" placeholder="Type your message here..."></textarea>"</div>
+                        <div class="form-line"><span class="prompt">$</span> <button class="send-btn" onclick="sendMessage()">./send.sh</button></div>
+                    </div>
+                </section>
+
+                <!-- Terminal Fun -->
+                <section class="gui-section" id="guiTerminal">
+                    <h2>~/terminal — Easter Eggs</h2>
+                    <div class="output-card">
+                        <div class="ascii-art">
+   _____ _               _   _ _       _     _
+  / ____| |             | | | (_)     | |   | |
+ | |  __| |__   ___ _ __| |_| |_  __ _| |__ | |
+ | | |_ | '_ \ / _ \ '__| __| | |/ _` | '_ \| |
+ | |__| | | | |  __/ |  | |_| | | (_| | | | |_|
+  \_____|_| |_|\___|_|   \__|_|_|\__, |_| |_(_)
+                                    __/ |
+                                   |___/
+                        </div>
+                        <p style="color:var(--text-secondary);font-size:0.8rem;margin-top:12px">Welcome to the hidden terminal. Try these commands in the terminal above:</p>
+                    </div>
+                    <div class="easter-egg-list">
+                        <div class="easter-card" onclick="runCommand('matrix')"><div class="cmd">$ matrix</div><div class="desc">Trigger the Matrix rain effect</div></div>
+                        <div class="easter-card" onclick="runCommand('hack')"><div class="cmd">$ hack</div><div class="desc">Run a fake hacking sequence</div></div>
+                        <div class="easter-card" onclick="runCommand('neofetch')"><div class="cmd">$ neofetch</div><div class="desc">Display system info in ASCII art</div></div>
+                        <div class="easter-card" onclick="runCommand('fortune')"><div class="cmd">$ fortune</div><div class="desc">Get a random hacker quote</div></div>
+                        <div class="easter-card" onclick="runCommand('cowsay')"><div class="cmd">$ cowsay</div><div class="desc">A cow delivers a security message</div></div>
+                        <div class="easter-card" onclick="runCommand('banner')"><div class="cmd">$ banner</div><div class="desc">Display ASCII banner of your name</div></div>
+                    </div>
+                </section>
+
+                <!-- Writeups -->
+                <section class="gui-section" id="guiWriteups">
+                    <h2>~/writeups</h2>
+                    <div class="output-card">
+                        <p style="color:var(--text-secondary);font-size:0.85rem;line-height:1.7">CTF writeups, security research, and tutorials. Documenting the journey one exploit at a time.</p>
+                    </div>
+                    <a href="https://github.com/ritadj-dev/writeups" target="_blank" class="writeup-card">
+                        <div class="writeup-header">
+                            <span class="writeup-title">🚩 CTF Writeups Collection</span>
+                            <span class="writeup-date">Coming Soon</span>
+                        </div>
+                        <div class="writeup-desc">A collection of CTF challenge writeups covering web exploitation, cryptography, reverse engineering, and forensics.</div>
+                        <div class="writeup-tags"><span class="tag security">CTF</span><span class="tag py">Python</span><span class="tag crypto">Crypto</span></div>
+                    </a>
+                    <a href="https://github.com/ritadj-dev/writeups" target="_blank" class="writeup-card">
+                        <div class="writeup-header">
+                            <span class="writeup-title">🔓 Web Exploitation Basics</span>
+                            <span class="writeup-date">Coming Soon</span>
+                        </div>
+                        <div class="writeup-desc">From SQL Injection to XSS — a beginner-friendly guide to common web vulnerabilities.</div>
+                        <div class="writeup-tags"><span class="tag security">WebSec</span><span class="tag js">JavaScript</span></div>
+                    </a>
+                    <a href="https://github.com/ritadj-dev/writeups" target="_blank" class="writeup-card">
+                        <div class="writeup-header">
+                            <span class="writeup-title">🕵️ Steganography Deep Dive</span>
+                            <span class="writeup-date">Coming Soon</span>
+                        </div>
+                        <div class="writeup-desc">Exploring LSB, metadata hiding, and audio steganography techniques.</div>
+                        <div class="writeup-tags"><span class="tag py">Python</span><span class="tag crypto">Stego</span><span class="tag security">Forensics</span></div>
+                    </a>
+                </section>
+
+                <div class="signature">made with <span>❤️</span> by ritadj</div>
+            </div>
+        </main>
+    </div>
+<script>
+        const canvas = document.getElementById('particles');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        const PARTICLE_COUNT = 60;
+        const CONNECTION_DISTANCE = 120;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.radius = Math.random() * 2 + 1;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 240, 255, 0.3)';
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(new Particle());
+        }
+
+        function drawConnections() {
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < CONNECTION_DISTANCE) {
+                        const opacity = (1 - dist / CONNECTION_DISTANCE) * 0.1;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `rgba(0, 240, 255, ${opacity})`;
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            drawConnections();
+            requestAnimationFrame(animateParticles);
+        }
+
+        initParticles();
+        animateParticles();
+
+        const matrixCanvas = document.getElementById('matrixCanvas');
+        const mCtx = matrixCanvas.getContext('2d');
+        let matrixInterval;
+        let matrixActive = false;
+
+        function startMatrix() {
+            if (matrixActive) return;
+            matrixActive = true;
+            matrixCanvas.classList.add('active');
+            matrixCanvas.width = window.innerWidth;
+            matrixCanvas.height = window.innerHeight;
+            const cols = Math.floor(matrixCanvas.width / 14);
+            const drops = Array(cols).fill(1);
+            const chars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+            matrixInterval = setInterval(() => {
+                mCtx.fillStyle = 'rgba(10, 14, 23, 0.05)';
+                mCtx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+                mCtx.fillStyle = '#00F0FF';
+                mCtx.font = '14px monospace';
+                for (let i = 0; i < drops.length; i++) {
+                    const char = chars[Math.floor(Math.random() * chars.length)];
+                    mCtx.fillText(char, i * 14, drops[i] * 14);
+                    if (drops[i] * 14 > matrixCanvas.height && Math.random() > 0.975) drops[i] = 0;
+                    drops[i]++;
+                }
+            }, 35);
+            setTimeout(stopMatrix, 5000);
+        }
+
+        function stopMatrix() {
+            clearInterval(matrixInterval);
+            matrixCanvas.classList.remove('active');
+            mCtx.clearRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+            matrixActive = false;
+        }
+
+        const terminalOutput = document.getElementById('terminalOutput');
+        const cmdInput = document.getElementById('cmdInput');
+        const terminal = document.getElementById('terminal');
+        let commandHistory = [];
+        let historyIndex = -1;
+
+        const hackerQuotes = [
+            "The only truly secure system is one that is powered off, cast in a block of concrete and sealed in a lead-lined room with armed guards.",
+            "Hackers are not crackers. We build, they break.",
+            "Privacy is not something that I'm merely entitled to, it's an absolute prerequisite.",
+            "The best way to predict the future is to invent it.",
+            "Security is always excessive until it's not enough.",
+            "There are only two types of companies: those that have been hacked, and those that will be."
+        ];
+
+        const commands = {
+            'help': () => printOutput(`Available commands:
+  whoami        — Display about information
+  ls projects/  — List all projects
+  cat skills.txt — Show skills with progress bars
+  contact       — Display contact information
+  terminal      — Easter eggs & fun commands
+  writeups      — CTF writeups & blog posts
+  clear         — Clear the terminal
+  gui           — Toggle GUI Mode
+  matrix        — Trigger Matrix rain effect
+  hack          — Fake hacking sequence
+  neofetch      — System info in ASCII art
+  fortune       — Random hacker quote
+  cowsay        — Cow delivers a message
+  banner        — ASCII banner of your name
+  help          — Show this help message`),
+            'whoami': () => showAbout(),
+            'ls projects/': () => showProjects(),
+            'cat skills.txt': () => showSkills(),
+            'contact': () => showContact(),
+            'terminal': () => showTerminal(),
+            'writeups': () => showWriteups(),
+            'clear': () => clearTerminal(),
+            'gui': () => toggleGUI(),
+            'matrix': () => { startMatrix(); printOutput('🌧️ Matrix rain initiated... (5 seconds)'); },
+            'hack': () => showHackSequence(),
+            'neofetch': () => showNeofetch(),
+            'fortune': () => printOutput('💬 "' + hackerQuotes[Math.floor(Math.random() * hackerQuotes.length)] + '"'),
+            'cowsay': () => printOutput(`  _______________________________
+ < Stay curious. Stay dangerous. >
+  -------------------------------
+         \\   ^__^
+          \\  (oo)\\_______
+             (__)\\       )\\/\\
+                 ||----w |
+                 ||     ||`),
+            'banner': () => printOutput(`  ____  _ _     _       _
+ |  _ \(_) |   | |     | |
+ | |_) |_| | __| | __ _| |_
+ |  _ <| | |/ _\` |/ _\` | __|
+ | |_) | | | (_| | (_| | |\_
+ |____/|_|_|\__,_|\__,_|\__|`)
+        };
+
+        function printOutput(html, isHTML = false) {
+            const line = document.createElement('div');
+            line.className = 'terminal-line';
+            if (isHTML) line.innerHTML = html;
+            else line.textContent = html;
+            terminalOutput.appendChild(line);
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function showAbout() {
+            const html = `<div class="output-card"><div class="about-card"><div class="avatar">R</div><div class="about-info"><h2>ritadj</h2><div class="role">Cybersecurity Enthusiast & Developer</div><p>Passionate about ethical hacking, web development, and building secure systems. Exploring the depths of cybersecurity, the dark web, and advanced penetration testing. Skilled in Python, JavaScript, and network security. Always learning, always hacking (the good way 👻).</p><div class="about-links"><a href="https://github.com/ritadj-dev/" target="_blank">🐙 GitHub</a><a href="https://www.linkedin.com/in/ritadj-dev?trk=contact-info" target="_blank">💼 LinkedIn</a></div></div></div></div><div class="stats-grid"><div class="stat-box"><div class="stat-number">3</div><div class="stat-label">Projects</div></div><div class="stat-box"><div class="stat-number">8</div><div class="stat-label">Skills</div></div><div class="stat-box"><div class="stat-number">2+</div><div class="stat-label">Years</div></div><div class="stat-box"><div class="stat-number">∞</div><div class="stat-label">Curiosity</div></div></div>`;
+            printOutput(html, true);
+        }
+
+        function showProjects() {
+            const html = `<div style="color:var(--text-secondary);margin-bottom:8px">total 3</div><div class="projects-grid"><a href="https://ritadj-dev.github.io/shadow.hide-/" target="_blank" class="project-card"><div class="project-header"><span class="file-icon">🕵️</span><h3>ShadowHide</h3></div><p>Advanced steganography suite. Hide secret messages inside images using LSB algorithm with AES encryption layer.</p><div class="project-tags"><span class="tag py">Python</span><span class="tag crypto">Crypto</span><span class="tag security">Security</span></div><div class="project-actions"><span style="flex:1;text-align:center;padding:6px 0;border-radius:6px;font-size:0.75rem;border:1px solid var(--border);color:var(--primary);font-family:'JetBrains Mono',monospace;">🚀 Visit Project →</span></div></a><a href="https://ritadj-dev.github.io/password.audit/" target="_blank" class="project-card"><div class="project-header"><span class="file-icon">🔐</span><h3>Password Audit</h3></div><p>Password strength analyzer with breach checking via Have I Been Pwned API and entropy calculation.</p><div class="project-tags"><span class="tag js">JS</span><span class="tag node">Node.js</span><span class="tag security">Security</span></div><div class="project-actions"><span style="flex:1;text-align:center;padding:6px 0;border-radius:6px;font-size:0.75rem;border:1px solid var(--border);color:var(--primary);font-family:'JetBrains Mono',monospace;">🚀 Visit Project →</span></div></a><a href="https://ritadj-dev.github.io/network.monitor/" target="_blank" class="project-card"><div class="project-header"><span class="file-icon">📡</span><h3>Network Monitor</h3></div><p>Real-time network traffic analyzer with packet inspection, protocol detection, and anomaly alerts.</p><div class="project-tags"><span class="tag py">Python</span><span class="tag react">React</span><span class="tag security">Security</span></div><div class="project-actions"><span style="flex:1;text-align:center;padding:6px 0;border-radius:6px;font-size:0.75rem;border:1px solid var(--border);color:var(--primary);font-family:'JetBrains Mono',monospace;">🚀 Visit Project →</span></div></a></div>`;
+            printOutput(html, true);
+        }
+
+        function showSkills() {
+            const html = `<div class="output-card"><div class="skill-item"><div class="skill-header"><span class="skill-name">HTML / CSS</span><span class="skill-percent">90%</span></div><div class="skill-bar"><div class="skill-fill" style="width:90%"></div></div></div><div class="skill-item"><div class="skill-header"><span class="skill-name">JavaScript</span><span class="skill-percent">75%</span></div><div class="skill-bar"><div class="skill-fill" style="width:75%"></div></div></div><div class="skill-item"><div class="skill-header"><span class="skill-name">Cybersecurity & Ethical Hacking</span><span class="skill-percent">80%</span></div><div class="skill-bar"><div class="skill-fill" style="width:80%"></div></div></div><div class="skill-item"><div class="skill-header"><span class="skill-name">Python</span><span class="skill-percent">70%</span></div><div class="skill-bar"><div class="skill-fill" style="width:70%"></div></div></div><div class="skill-item"><div class="skill-header"><span class="skill-name">Linux / Shell Scripting</span><span class="skill-percent">65%</span></div><div class="skill-bar"><div class="skill-fill" style="width:65%"></div></div></div><div class="skill-item"><div class="skill-header"><span class="skill-name">Network Security</span><span class="skill-percent">60%</span></div><div class="skill-bar"><div class="skill-fill" style="width:60%"></div></div></div><div class="skill-item"><div class="skill-header"><span class="skill-name">Penetration Testing / CTF</span><span class="skill-percent">70%</span></div><div class="skill-bar"><div class="skill-fill" style="width:70%"></div></div></div><div class="skill-item"><div class="skill-header"><span class="skill-name">SQL & Databases</span><span class="skill-percent">55%</span></div><div class="skill-bar"><div class="skill-fill" style="width:55%"></div></div></div></div>`;
+            printOutput(html, true);
+        }
+
+        function showContact() {
+            const html = `<div class="output-card"><div class="contact-grid"><a href="https://github.com/ritadj-dev/" target="_blank" class="contact-card"><div class="contact-icon">🐙</div><h3>GitHub</h3><p>@ritadj-dev</p></a><a href="https://www.linkedin.com/in/ritadj-dev?trk=contact-info" target="_blank" class="contact-card"><div class="contact-icon">💼</div><h3>LinkedIn</h3><p>/in/ritadj-dev</p></a></div></div><div class="terminal-form"><div class="form-line"><span class="prompt">$</span> send --to="ritadj" --subject="<input type=\"text\" placeholder=\"your subject here\">"</div><div class="form-line"><span class="prompt">$</span> --from="<input type=\"text\" placeholder=\"your name\">"</div><div class="form-line"><span class="prompt">$</span> --email="<input type=\"email\" placeholder=\"your@email.com\">"</div><div class="form-line"><span class="prompt">$</span> --message="<textarea placeholder=\"Type your message here...\"></textarea>"</div><div class="form-line"><span class="prompt">$</span> <button class="send-btn" onclick="alert('📧 Message sent! (demo mode)')">./send.sh</button></div></div>`;
+            printOutput(html, true);
+        }
+
+        function showTerminal() {
+            const html = `<div class="output-card"><div class="ascii-art">   _____ _               _   _ _       _     _
+  / ____| |             | | | (_)     | |   | |
+ | |  __| |__   ___ _ __| |_| |_  __ _| |__ | |
+ | | |_ | '_ \ / _ \ '__| __| | |/ _\` | '_ \| |
+ | |__| | | | |  __/ |  | |_| | | (_| | | | |\_|
+  \_____|_| |_|\___|_|   \__|_|_|\__, |_| |_(_)
+                                    __/ |
+                                   |___/
+                        </div><p style="color:var(--text-secondary);font-size:0.8rem;margin-top:12px">Welcome to the hidden terminal. Try: matrix | hack | neofetch | fortune | cowsay | banner</p></div><div class="easter-egg-list"><div class="easter-card" onclick="runCommand('matrix')"><div class="cmd">$ matrix</div><div class="desc">Trigger the Matrix rain effect</div></div><div class="easter-card" onclick="runCommand('hack')"><div class="cmd">$ hack</div><div class="desc">Run a fake hacking sequence</div></div><div class="easter-card" onclick="runCommand('neofetch')"><div class="cmd">$ neofetch</div><div class="desc">Display system info in ASCII art</div></div><div class="easter-card" onclick="runCommand('fortune')"><div class="cmd">$ fortune</div><div class="desc">Get a random hacker quote</div></div><div class="easter-card" onclick="runCommand('cowsay')"><div class="cmd">$ cowsay</div><div class="desc">A cow delivers a security message</div></div><div class="easter-card" onclick="runCommand('banner')"><div class="cmd">$ banner</div><div class="desc">Display ASCII banner of your name</div></div></div>`;
+            printOutput(html, true);
+        }
+
+        function showWriteups() {
+            const html = `<div class="output-card"><p style="color:var(--text-secondary);font-size:0.85rem;line-height:1.7">CTF writeups, security research, and tutorials. Documenting the journey one exploit at a time.</p></div><a href="https://github.com/ritadj-dev/writeups" target="_blank" class="writeup-card"><div class="writeup-header"><span class="writeup-title">🚩 CTF Writeups Collection</span><span class="writeup-date">Coming Soon</span></div><div class="writeup-desc">A collection of CTF challenge writeups covering web exploitation, cryptography, reverse engineering, and forensics.</div><div class="writeup-tags"><span class="tag security">CTF</span><span class="tag py">Python</span><span class="tag crypto">Crypto</span></div></a><a href="https://github.com/ritadj-dev/writeups" target="_blank" class="writeup-card"><div class="writeup-header"><span class="writeup-title">🔓 Web Exploitation Basics</span><span class="writeup-date">Coming Soon</span></div><div class="writeup-desc">From SQL Injection to XSS — a beginner-friendly guide to common web vulnerabilities.</div><div class="writeup-tags"><span class="tag security">WebSec</span><span class="tag js">JavaScript</span></div></a><a href="https://github.com/ritadj-dev/writeups" target="_blank" class="writeup-card"><div class="writeup-header"><span class="writeup-title">🕵️ Steganography Deep Dive</span><span class="writeup-date">Coming Soon</span></div><div class="writeup-desc">Exploring LSB, metadata hiding, and audio steganography techniques.</div><div class="writeup-tags"><span class="tag py">Python</span><span class="tag crypto">Stego</span><span class="tag security">Forensics</span></div></a>`;
+            printOutput(html, true);
+        }
+
+        function showHackSequence() {
+            const steps = [
+                '[*] Initializing breach protocol...',
+                '[*] Bypassing firewall...',
+                '[*] Cracking SHA-256 hash... 14%',
+                '[*] Cracking SHA-256 hash... 37%',
+                '[*] Cracking SHA-256 hash... 62%',
+                '[*] Cracking SHA-256 hash... 89%',
+                '[✓] Hash cracked: P@ssw0rd!2024',
+                '[*] Escalating privileges...',
+                '[✓] Root access granted',
+                '[*] Downloading classified data...',
+                '[!] TRACE COMPLETE — This was a simulation. No systems were harmed.'
+            ];
+            let i = 0;
+            function nextStep() {
+                if (i < steps.length) {
+                    printOutput(steps[i]);
+                    i++;
+                    setTimeout(nextStep, 400 + Math.random() * 600);
+                }
+            }
+            nextStep();
+        }
+
+        function showNeofetch() {
+            printOutput(`                    .-.
+                   (o o)  ritadj@ghostshell
+                   | O \  ------------------
+                    \   \  OS: GhostShell v1.0
+                     '~~~'  Host: ritadj-dev
+                            Kernel: Cybersecurity-Enthusiast
+                            Uptime: 2+ years
+                            Shell: /bin/bash
+                            WM: Terminal
+                            Theme: Dark-Hacker
+                            Icons: Cyan-Neon
+                            Terminal: GhostShell
+                            CPU: Curiosity @ ∞ GHz
+                            GPU: Determination RTX
+                            Memory: 8GB / ∞`);
+        }
+
+        function clearTerminal() {
+            terminalOutput.innerHTML = '';
+        }
+
+        function runCommand(cmd) {
+            const historyLine = document.createElement('div');
+            historyLine.className = 'terminal-line';
+            historyLine.innerHTML = `<span class="prompt">ritadj@ghostshell:~$</span> ${cmd}`;
+            terminalOutput.appendChild(historyLine);
+
+            if (commands[cmd]) {
+                commands[cmd]();
+            } else {
+                printOutput(`ghostshell: command not found: ${cmd}. Type 'help' for available commands.`);
+            }
+
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.cmd === cmd) item.classList.add('active');
+            });
+
+            scrollToBottom();
+        }
+
+        cmdInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const cmd = cmdInput.value.trim();
+                if (cmd) {
+                    commandHistory.push(cmd);
+                    historyIndex = commandHistory.length;
+                    runCommand(cmd);
+                    cmdInput.value = '';
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (historyIndex > 0) {
+                    historyIndex--;
+                    cmdInput.value = commandHistory[historyIndex];
+                }
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (historyIndex < commandHistory.length - 1) {
+                    historyIndex++;
+                    cmdInput.value = commandHistory[historyIndex];
+                } else {
+                    historyIndex = commandHistory.length;
+                    cmdInput.value = '';
+                }
+            }
+        });
+
+        terminal.addEventListener('click', () => {
+            cmdInput.focus();
+        });
+
+        let guiMode = false;
+        function toggleGUI() {
+            guiMode = !guiMode;
+            document.getElementById('app').classList.toggle('gui-mode');
+            const btn = document.querySelector('.gui-toggle');
+            btn.textContent = guiMode ? '⌨️ Terminal Mode' : '🖥️ GUI Mode';
+            if (guiMode) {
+                setTimeout(() => {
+                    document.querySelectorAll('.gui-content .skill-fill').forEach(bar => {
+                        bar.style.width = bar.dataset.width + '%';
+                    });
+                }, 300);
+            }
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        document.addEventListener('click', (e) => {
+            const sidebar = document.getElementById('sidebar');
+            const toggle = document.querySelector('.menu-toggle');
+            if (window.innerWidth <= 768 && !sidebar.contains(e.target) && e.target !== toggle) {
+                sidebar.classList.remove('open');
+            }
+        });
+
+        const contextMenu = document.getElementById('contextMenu');
+
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            contextMenu.style.display = 'block';
+            contextMenu.style.left = e.pageX + 'px';
+            contextMenu.style.top = e.pageY + 'px';
+        });
+
+        document.addEventListener('click', () => {
+            contextMenu.style.display = 'none';
+        });
+
+        function inspectElement() {
+            alert('🔍 Nice try, hacker! Use F12 like a pro 😉');
+        }
+
+        function viewSource() {
+            window.open('view-source:' + window.location.href, '_blank');
+        }
+
+        function copyIP() {
+            const fakeIP = '192.168.1.' + Math.floor(Math.random() * 255);
+            navigator.clipboard.writeText(fakeIP).then(() => {
+                alert('🌐 IP copied to clipboard: ' + fakeIP + ' (just kidding 😉)');
+            });
+        }
+
+        function reloadPage() {
+            location.reload();
+        }
+
+        function filterProjects(filter) {
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            document.querySelectorAll('.project-card').forEach(card => {
+                if (filter === 'all' || card.dataset.tags.includes(filter)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        function sendMessage() {
+            alert('📧 Message sent! (Demo mode — integrate with EmailJS for real sending)');
+        }
+
+        cmdInput.focus();
+    </script>
+</body>
+</html>
